@@ -1,98 +1,69 @@
 # OpenTubeX Scoop bucket
 
-This repository distributes [OpenTubeX](https://github.com/OpenTubeX/OpenTubeX)
-through [Scoop](https://scoop.sh/) on Windows. It supports x64 and ARM64.
+OpenTubeX for Windows on x64 and ARM64, installed with [Scoop](https://scoop.sh).
+The manifests install the official portable ZIP releases as a regular app, so
+OpenTubeX gets a Start menu entry, notifications, and `opentubex://` links.
 
-The packages use the files from the official portable ZIP releases. Scoop
-removes the portable mode files during installation, so OpenTubeX runs as a
-regular app with notifications and `opentubex://` links.
+## Install
 
-## Install OpenTubeX
-
-With Scoop installed, add the bucket and install the stable release:
+Add the bucket and install OpenTubeX:
 
 ```powershell
 scoop bucket add opentubex https://github.com/OpenTubeX/scoop-bucket
 scoop install opentubex/opentubex
 ```
 
-Scoop adds OpenTubeX to the Start menu. Updates install with:
+Update it with `scoop update opentubex`, and remove it with
+`scoop uninstall opentubex`.
 
-```powershell
-scoop update opentubex
-```
+OpenTubeX keeps its settings and data in `%APPDATA%\OpenTubeX`, like the Windows
+installer. Updating or uninstalling leaves that folder in place, so delete it by
+hand to remove your data.
 
-## Nightly builds
+## Channels
 
-The `opentubex-nightly` package installs the daily development builds:
+| Package             | Contents                                                 |
+| ------------------- | -------------------------------------------------------- |
+| `opentubex`         | The latest release                                       |
+| `opentubex-nightly` | The latest nightly, or the latest release if it is newer |
 
-```powershell
-scoop install opentubex/opentubex-nightly
-```
+Both packages use the same data folder, so install only one. To switch,
+uninstall one and install the other. The nightly package appears as
+**OpenTubeX Nightly** in the Start menu.
 
-Nightly builds are meant for testing and may be unstable. The package also
-receives each stable release and then the nightlies that follow it. It appears
-as **OpenTubeX Nightly** in the Start menu.
+## Publishing
 
-## Your data
+When a release or nightly in
+[OpenTubeX/OpenTubeX](https://github.com/OpenTubeX/OpenTubeX) has uploaded its
+packages, it sends this repository an `opentubex-release` or `opentubex-nightly`
+dispatch with the tag. The **Update manifests** workflow then:
 
-Scoop installs OpenTubeX as a regular app, so it keeps its settings and data in
-`%APPDATA%\OpenTubeX` like the Windows installer does. Updates and uninstalls
-leave that folder in place.
-
-The stable and nightly packages use the same folder. Install only one of them;
-to switch, uninstall one and install the other.
-
-## Uninstall OpenTubeX
-
-```powershell
-scoop uninstall opentubex  # or opentubex-nightly
-```
-
-Uninstalling also removes the `opentubex://` link registration if it points
-to that package. Delete `%APPDATA%\OpenTubeX` as well to remove your OpenTubeX
-data.
-
-## How publishing works
-
-After an OpenTubeX stable or nightly release finishes uploading its assets,
-the application repository sends an `opentubex-release` or
-`opentubex-nightly` repository dispatch containing the release tag. The
-**Update manifests** workflow then:
-
-1. reads that release and validates its Windows portable ZIP assets and
-   SHA-256 digests;
+1. checks the release's Windows portable ZIPs against their SHA-256 digests;
 2. updates the version, URLs, and checksums in `bucket/opentubex.json` for
-   stable releases and in `bucket/opentubex-nightly.json` for both stable and
-   nightly releases. The nightly manifest keeps its version when the release is
-   older than the build it already offers;
-3. installs each changed manifest with Scoop on x64 and ARM64 runners, starts
-   OpenTubeX, checks that it runs as an installed app, and uninstalls it;
-4. publishes the tested manifests in one GitHub-signed commit, provided the
-   branch has not changed since they were tested.
+   releases and in `bucket/opentubex-nightly.json` for releases and nightlies.
+   The nightly manifest never moves to an older version;
+3. installs each changed manifest with Scoop on x64 and ARM64, starts OpenTubeX,
+   checks that it runs as an installed app, and uninstalls it;
+4. commits the tested manifests to `main` in one GitHub-signed commit, unless
+   `main` changed in the meantime.
 
-The workflow reuses the official release packages without rebuilding the app.
-It can also be run manually. Without a tag, it picks up the latest stable
-release:
+You can also run the workflow manually. Without a `releaseTag` it uses the
+latest release:
 
 ```sh
-gh workflow run update.yml --repo OpenTubeX/scoop-bucket --ref main
-gh workflow run update.yml --repo OpenTubeX/scoop-bucket --ref main \
-  -f releaseTag=v0.37.3-nightly-2677
+gh workflow run update.yml --repo OpenTubeX/scoop-bucket -f releaseTag=v0.37.3-nightly-2677
 ```
 
 ## Maintainer setup
 
-Enable GitHub Actions for this repository. The update workflow uses its
-built-in `GITHUB_TOKEN` with `contents: write` permission to publish manifest
-changes; no additional secret is needed here.
+- The workflows only use the automatic `GITHUB_TOKEN` and need no other secrets.
+- The `PUSH_TOKEN` secret in OpenTubeX/OpenTubeX needs write access to this
+  repository to send the dispatches.
 
-The OpenTubeX application repository uses its existing `PUSH_TOKEN` secret to
-send the repository dispatches. That token needs Contents write access to
-`OpenTubeX/scoop-bucket`.
+## Tests
 
-The **Test manifests** workflow installs both manifests on x64 and ARM64
-runners. Run the updater tests locally with:
+The **Test manifests** workflow installs both manifests on x64 and ARM64 on
+every push and pull request. To run the updater tests:
 
 ```sh
 python3 -m unittest discover -s tests
