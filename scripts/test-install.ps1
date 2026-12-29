@@ -14,7 +14,7 @@ $scoopCommand = Join-Path $scoop 'shims\scoop.cmd'
 if (-not (Test-Path -LiteralPath $scoopCommand)) {
   # ScoopInstaller/Install, pinned to a reviewed commit.
   $installer = Join-Path ([System.IO.Path]::GetTempPath()) 'install-scoop.ps1'
-  Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ScoopInstaller/Install/1e2f334083d609986d8c8bc9e31ae8e87c39fab4/install.ps1' -OutFile $installer
+  Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ScoopInstaller/Install/1e2f334083d609986d8c8bc9e31ae8e87c39fab4/install.ps1' -OutFile $installer -MaximumRetryCount 5 -RetryIntervalSec 5
   pwsh -NoProfile -ExecutionPolicy Bypass -File $installer -ScoopDir $scoop -RunAsAdmin
   if ($LASTEXITCODE) {
     throw "Installing Scoop failed with exit code $LASTEXITCODE"
